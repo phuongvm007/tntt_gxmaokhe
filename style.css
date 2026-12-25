@@ -4,9 +4,9 @@
   --text: #2a1810;
   --muted: #6b5347;
   --border: #f0d6c2;
-  --primary: #b91c1c;       /* Đỏ chủ đạo */
+  --primary: #b91c1c; /* Đỏ chủ đạo */
   --primary-hover: #991b1b;
-  --accent: #f59e0b;        /* Vàng chủ đạo */
+  --accent: #f59e0b; /* Vàng chủ đạo */
   --accent-soft: #fef3c7;
   --accent-text: #92400e;
   --success: #15803d;
@@ -26,7 +26,13 @@
 }
 
 body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
@@ -143,7 +149,9 @@ select:focus {
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, opacity 0.15s ease;
+  transition:
+    background 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .btn:disabled {
