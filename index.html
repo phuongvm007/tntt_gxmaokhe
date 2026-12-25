@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thiếu nhi Thánh Thể - Giáo xứ Mạo Khê</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Thư viện tạo mã QR & Quét mã QR -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+  <!-- Màn hình đăng nhập -->
+  <section id="login-screen" class="login-wrapper">
+    <div class="login-card">
+      <div class="brand">
+        <div class="brand-icon">TNTT</div>
+        <div>
+          <h1>Thiếu nhi Thánh Thể</h1>
+          <p>Giáo xứ Mạo Khê • Điểm danh mã QR</p>
+        </div>
+      </div>
+
+      <form id="login-form">
+        <label for="class-login-select">Chọn ban / lớp phụ trách</label>
+        <select id="class-login-select" required></select>
+
+        <label for="account-select">Chọn người phụ trách</label>
+        <select id="account-select" required></select>
+
+        <label for="password-input">Mật khẩu</label>
+        <input id="password-input" type="password" placeholder="Nhập mật khẩu" required />
+
+        <button type="submit" class="btn btn-primary btn-block">Đăng nhập</button>
+      </form>
+
+      <div class="login-hint">
+        <strong>Lưu ý:</strong> Đã tích hợp đủ <strong>7 lớp (280 em thiếu nhi)</strong> và <strong>20 người phụ trách</strong> theo danh sách Giáo xứ Mạo Khê. Mật khẩu mặc định của các anh/chị phụ trách lớp là <code>123456</code>. Tài khoản toàn quyền có mật khẩu riêng. Dữ liệu điểm danh lưu tạm trong trình duyệt (<code>localStorage</code>).
+      </div>
+    </div>
+  </section>
+
+  <!-- Giao diện chính -->
+  <div id="app-screen" class="hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-icon sm">TNTT</div>
+        <div>
+          <h2 id="header-title">Thiếu nhi Thánh Thể Giáo xứ Mạo Khê</h2>
+          <p id="user-badge" class="muted"></p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button id="logout-btn" class="btn btn-outline btn-sm">Đăng xuất</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Điều hướng tab -->
+      <nav class="tabs" aria-label="Chức năng chính">
+        <button class="tab-btn active" data-tab="scan">Quét điểm danh</button>
+        <button class="tab-btn" data-tab="students">Thiếu nhi &amp; Thẻ QR</button>
+        <button class="tab-btn" data-tab="report">Thống kê &amp; Xuất CSV</button>
+      </nav>
+
+      <!-- Thẻ tóm tắt nhanh -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Lớp phụ trách</span>
+          <strong id="stat-classes">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Tổng sĩ số</span>
+          <strong id="stat-students">0</strong>
+        </div>
+        <div class="stat-card success">
+          <span class="stat-label">Có mặt hôm nay</span>
+          <strong id="stat-present">0</strong>
+        </div>
+        <div class="stat-card danger">
+          <span class="stat-label">Chưa điểm danh</span>
+          <strong id="stat-absent">0</strong>
+        </div>
+      </section>
+
+      <!-- Tab 1: Quét điểm danh -->
+      <section id="tab-scan" class="tab-panel active">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3>Quét mã QR bằng Camera</h3>
+              <span class="badge" id="today-label"></span>
+            </div>
+            <div id="reader" class="qr-reader"></div>
+            <div class="btn-row">
+              <button id="start-scan-btn" class="btn btn-primary">Bật Camera</button>
+              <button id="stop-scan-btn" class="btn btn-outline" disabled>Tắt Camera</button>
+            </div>
+            <p class="hint-text">
+              Mẹo: Khi mở bằng <strong>Live Server</strong> hoặc đưa lên <strong>Vercel/Netlify (HTTPS)</strong>, camera trên điện thoại sẽ hoạt động ổn định nhất.
+            </p>
+          </div>
+
+          <div class="card">
+            <h3>Điểm danh nhanh bằng mã</h3>
+            <p class="muted">Dùng khi không mở camera hoặc cần kiểm tra nhanh.</p>
+            <form id="manual-form" class="inline-form">
+              <input id="manual-code-input" type="text" placeholder="Ví dụ: CC_01, AN1_05, HS_01" required />
+              <button type="submit" class="btn btn-primary">Ghi nhận</button>
+            </form>
+
+            <div id="scan-feedback" class="feedback hidden"></div>
+
+            <h4 class="section-subtitle">Lượt điểm danh gần nhất</h4>
+            <ul id="recent-list" class="recent-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Thiếu nhi & Thẻ QR -->
+      <section id="tab-students" class="tab-panel">
+        <div class="card">
+          <div class="card-header wrap">
+            <div>
+              <h3>Danh sách thiếu nhi &amp; Mã QR</h3>
+              <p class="muted">Mỗi lớp 40 em • Mỗi em có 1 mã QR riêng để anh/chị phụ trách quét.</p>
+            </div>
+            <div class="controls-row">
+              <select id="student-class-filter"></select>
+              <button id="print-qr-btn" class="btn btn-outline">In thẻ QR</button>
+            </div>
+          </div>
+
+          <div id="student-grid" class="qr-grid"></div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Thống kê & Xuất CSV -->
+      <section id="tab-report" class="tab-panel">
+        <div class="card">
+          <div class="card-header wrap">
+            <div>
+              <h3>Báo cáo điểm danh theo ngày</h3>
+              <p class="muted">Lọc theo lớp và xuất file CSV mở được bằng Excel (UTF-8).</p>
+            </div>
+            <div class="controls-row">
+              <input id="report-date" type="date" />
+              <select id="report-class-filter"></select>
+              <button id="export-csv-btn" class="btn btn-primary">Xuất CSV (Excel)</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã em</th>
+                  <th>Họ và tên</th>
+                  <th>Lớp</th>
+                  <th>Trạng thái</th>
+                  <th>Giờ quét</th>
+                  <th>Người phụ trách quét</th>
+                </tr>
+              </thead>
+              <tbody id="report-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
